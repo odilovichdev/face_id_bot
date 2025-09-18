@@ -1,0 +1,16 @@
+[project]
+name = "dili-bot"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "aiogram>=3.22.0",
+    "alembic>=1.16.5",
+    "openpyxl>=3.1.5",
+    "psycopg2-binary>=2.9.10",
+    "pydantic>=2.11.9",
+    "python-dotenv>=1.1.1",
+    "sqlalchemy[all]>=2.0.43",
+    "typing-extensions>=4.15.0",
+]
