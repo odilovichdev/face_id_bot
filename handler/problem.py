@@ -24,7 +24,7 @@ router = Router()
 
 # 📊 Statistika tugmasi
 @router.message(F.text == "📊 Statistika")
-async def start_problem(message: Message, state: FSMContext):
+async def show_statistics_menu(message: Message, state: FSMContext):
     await message.answer(
         "Statistika",
         reply_markup=statistics_keyboard
