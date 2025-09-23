@@ -1,9 +1,6 @@
-import os
-import openpyxl
-
 from aiogram import Router, F
-from aiogram.types import Message, FSInputFile, ReplyKeyboardRemove, CallbackQuery
 from aiogram.fsm.context import FSMContext
+from aiogram.types import Message, ReplyKeyboardRemove, CallbackQuery
 
 from sqlalchemy import select, not_
 from sqlalchemy.orm import Session
