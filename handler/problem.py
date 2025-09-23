@@ -1,9 +1,12 @@
+import os
+import openpyxl
+
 from aiogram import Router, F
-from sqlalchemy import select
-from aiogram.types import Message
-from sqlalchemy.orm import Session
+from aiogram.types import Message, FSInputFile, ReplyKeyboardRemove, CallbackQuery
 from aiogram.fsm.context import FSMContext
-from aiogram.types import ReplyKeyboardRemove, CallbackQuery
+
+from sqlalchemy import select, not_
+from sqlalchemy.orm import Session
 
 from loader import bot
 from state import ProblemForm
@@ -12,19 +15,30 @@ from settings import admins_list
 from database.connect import get_db
 from database.config import SessionLocal
 from keyboards import (
-    get_main_keyboard, 
-    get_issues_keyboard, 
-    get_issue_detail_keyboard
+    get_main_keyboard,
+    get_issues_keyboard,
+    get_issue_detail_keyboard,
+    statistics_keyboard
 )
 
 
 router = Router()
 
+
+# 📊 Statistika tugmasi
+@router.message(F.text == "📊 Statistika")
+async def start_problem(message: Message, state: FSMContext):
+    await message.answer(
+        "Statistika",
+        reply_markup=statistics_keyboard
+    )
+
+
+# 📋 Muammolar ro‘yxati
 @router.message(F.text == "📋 Muammolar ro‘yxati:")
 async def show_statistics(message: Message):
-
     db: Session = next(get_db())
-    result = db.execute(select(User).where(User.is_active == False))
+    result = db.execute(select(User).where(not_(User.is_active)))
     issues = result.scalars().all()
     db.close()
 
@@ -35,28 +49,21 @@ async def show_statistics(message: Message):
     await message.answer("📋 Muammolar ro‘yxati:", reply_markup=keyboard)
 
 
+# Sahifalash
 @router.callback_query(F.data.startswith("page:"))
 async def paginate_handler(callback: CallbackQuery):
-    # callback_data dan sahifa raqamini olish
     page = int(callback.data.split(":")[1])
-
-    # Baza ma'lumotlarini olish
     db: Session = next(get_db())
-    result = db.execute(select(User).where(User.is_active == False))
+    result = db.execute(select(User).where(not_(User.is_active)))
     issues = result.scalars().all()
     db.close()
 
-    # Yangi keyboard yasash
     markup = get_issues_keyboard(issues, page=page, per_page=5)
-
-    # Eski xabarni yangilash
     await callback.message.edit_reply_markup(reply_markup=markup)
-
-    # Callback javobini yopish (loading tugmasi ketishi uchun)
     await callback.answer()
 
 
-# Muammo tanlanganda detail chiqarish
+# Muammo detali
 @router.callback_query(F.data.startswith("issue:"))
 async def issue_detail_handler(callback: CallbackQuery):
     issue_id = int(callback.data.split(":")[1])
@@ -125,8 +132,7 @@ async def mark_not_done(callback: CallbackQuery):
     await callback.answer("❌ Muammo bajarilmagan deb belgilandi")
 
 
-
-# Muammo haqida tugmasi
+# ❓ Muammo haqida tugmasi
 @router.message(F.text == "❓ Muammo haqida")
 async def start_problem(message: Message, state: FSMContext):
     await message.answer(
@@ -150,19 +156,18 @@ async def get_problem(message: Message, state: FSMContext):
     data = await state.get_data()
     full_name = data.get("full_name")
     problem_text = message.text
-    
+
     db: Session = next(get_db())
     user = User(
         fullname=full_name,
         problem=problem_text
     )
-
     db.add(user)
     db.commit()
     db.refresh(user)
     db.close()
 
-    # Adminlar ga yuborish
+    # Adminlarga yuborish
     for admin in admins_list:
         await bot.send_message(
             admin,
@@ -170,6 +175,9 @@ async def get_problem(message: Message, state: FSMContext):
         )
 
     # Userga xabar
-    await message.answer("Rahmat! Muammoingiz qabul qilindi ✅", reply_markup=get_main_keyboard(message.from_user.id))
+    await message.answer(
+        "Rahmat! Muammoingiz qabul qilindi ✅",
+        reply_markup=get_main_keyboard(message.from_user.id)
+    )
 
     await state.clear()
