@@ -44,7 +44,7 @@ async def process_photo(message: Message, state: FSMContext):
         await bot.send_photo(admin_id, photo=photo_id)
 
     # Userga xabar
-    await message.answer("Ma’lumotlaringiz qabul qilindi ✅", reply_markup=get_main_keyboard)
+    await message.answer("Ma’lumotlaringiz qabul qilindi ✅", reply_markup=get_main_keyboard(message.from_user.id))
     await state.clear()
 
 # Agar foydalanuvchi noto‘g‘ri fayl yuborsa
